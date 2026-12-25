@@ -1,0 +1,21 @@
+# LigatureAnchorBerth
+
+[配布ZIPをダウンロード](./LigatureAnchorBerth-v1.0.zip)。GitHubの「Code → Download ZIP」ではなく、この配布ZIPを使ってください。
+
+Minimum identical-outline ligature clones for component-specific mark attachment.
+
+A single OpenType ligature glyph can serve different input sequences. GPOS MarkToLigature addresses a component ordinal and mark class of that glyph. If two sequences require different anchor coordinates at the same component/class, they cannot share one glyph's attachment array. LigatureAnchorBerth groups compatible protected requirements, keeps the designated original glyph slot and its locked anchors, and finds the fewest occupied glyphs (including the original), then minimum weighted anchor moves and sequence remaps. Every new slot uses the exact same synthetic outline and advance. It is an offline authoring/verification workbench, not a general font editor.
+
+## Use
+Python 3.10+ for planning (standard library); fontTools for generated TTF/FEA. Installed HarfBuzz, Pillow RAQM, Inkscape and Fontconfig are needed for native replay only.
+1. Copy examples/studio.json. components is 2 or 3. Every sequence is a distinct isolated uppercase ASCII string of that same length. The anchor array is [component 1 top, component 1 bottom, component 2 top, component 2 bottom, ...] in 1000-unit em design coordinates. defaults is the original shared glyph's complete array. required is the protected anchor array per input sequence. null means unprotected wildcard, not an absent or disabled attachment.
+2. base_locks preserves selected original anchor cells only in the original slot lig.shared. locked_to_base keeps that sequence's mapping to the original glyph (not all unprotected coordinates). Positive anchor_cost weights each absolute design-unit movement per anchor cell per occupied glyph; remap_cost is the cost for a sequence moving away from the original glyph. Choose glyph_cap, including the original, and set confirmed=true after reviewing all requirements.
+3. Plan: python ligature_anchor_berth.py plan your.json report.json
+4. READY lists the minimal glyph slots, membership, full anchor arrays, protected-cell count, original errors and explicit conflicting cells. HOLD means unconfirmed or cap/base-lock conflict. The original glyph must be used by at least one sequence; its slot is distinguished from clones.
+5. Export: python ligature_anchor_berth.py export your.json report.json proof-fonts
+6. Inspect before.ttf / after.ttf and matching editable feature files. The glyphs are synthetic geometric ornaments, not your own glyph artwork. Their outlines and advance are identical across the cloned ligature slots; the existing base and mark glyph IDs remain stable in these generated fonts. Export recomputes report and refuses stale/modified plans or existing destinations. To use a plan with your own authorized font source, you must create corresponding outline/metric clones and review your complete GDEF/GSUB/GPOS pipeline in your own editor. No arbitrary font is patched here.
+
+## Scope and meaning
+2 or 3 components, exactly two mark classes (above U+0307, below U+0323), 1–10 isolated sequences, glyph cap 1–6, original glyph is occupied, integer anchors x=0..340*component_count, y=-240..640. Generated static TrueType uses one GSUB4 lookup under liga with IgnoreMarks and one GPOS5 lookup under mark, with GDEF classifications. All ligature inputs have the same component count; use one mark per component at most in the proof. No overlapping arbitrary text runs, other shaping features, ligature-length mixing, variable fonts, existing outlines import, complex scripts, mark stacking, fallback shaping, arbitrary Unicode or cross-engine guarantee. Unprotected wildcard cells may move and are explicitly reported by the selected group arrays. Minimality is glyph-slot count and weighted movements in this finite model, not smallest font byte count or visible glyph aesthetics. Do not claim all glyph positions unchanged: the purpose is to repair protected positions, and unmarked outline/advance are preserved in the generated prototypes.
+
+Native HarfBuzz, RAQM and Inkscape validate the supplied isolated strings and actual TTFs. Inkscape SVGs use the exact generated font families; load only fonts required for your authorized proof. No external font artwork bundled. MIT code and wholly generated glyphs.
